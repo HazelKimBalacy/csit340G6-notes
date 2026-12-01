@@ -5,6 +5,8 @@ const API_URL = import.meta.env.VITE_API_URL
 
 function Notes() {
   const [notes, setNotes] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
   const [form, setForm] = useState(() => {
     const saved = localStorage.getItem('draft')
@@ -14,13 +16,27 @@ function Notes() {
   const titleRef = useRef(null)
 
   useEffect(() => {
+    let ignore = false
+
     async function loadNotes() {
-      const res = await fetch(API_URL + '/notes')
-      const data = await res.json()
-      setNotes(data)
+      try {
+        const res = await fetch(API_URL + '/notes')
+        if (!res.ok) {
+          throw new Error('The server answered ' + res.status)
+        }
+        const data = await res.json()
+        if (!ignore) setNotes(data)
+      } catch (err) {
+        if (!ignore) setError(err.message)
+      }
+      if (!ignore) setLoading(false)
     }
 
     loadNotes()
+
+    return () => {
+      ignore = true
+    }
   }, [])
 
   useEffect(() => {
@@ -111,21 +127,22 @@ function Notes() {
       <section className="notes-content">
         <h2 className="all-notes-title">All notes</h2>
 
-        {filteredNotes.length === 0 ? (
+        <ul className="notes-grid">
+          {filteredNotes.map((note) => (
+            <li className="note-card" key={note.id}>
+              <NoteCard
+                id={note.id}
+                title={note.title}
+                body={note.body}
+                onDelete={handleDelete}
+              />
+            </li>
+          ))}
+        </ul>
+        {loading && <p className="empty-message">Loading notes...</p>}
+        {error && <p className="error-message">{error}</p>}
+        {!loading && !error && filteredNotes.length === 0 && (
           <p className="empty-message">No notes found</p>
-        ) : (
-          <ul className="notes-grid">
-            {filteredNotes.map((note) => (
-              <li className="note-card" key={note.id}>
-                <NoteCard
-                  id={note.id}
-                  title={note.title}
-                  body={note.body}
-                  onDelete={handleDelete}
-                />
-              </li>
-            ))}
-          </ul>
         )}
       </section>
     </div>

@@ -244,3 +244,7 @@
     display: none;
   }
 }
+.error-message {
+  color: #b83f45;
+  font-size: 17px;
+}
